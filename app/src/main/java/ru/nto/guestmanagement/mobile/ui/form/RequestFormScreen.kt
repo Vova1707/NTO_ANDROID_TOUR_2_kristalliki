@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -173,6 +174,7 @@ private fun FormInput(
             onValueChange = onValueChange,
             label = { Text(stringResource(label)) },
             modifier = Modifier.fillMaxWidth().testTag(inputTag),
+            shape = RoundedCornerShape(16.dp),
             enabled = enabled,
             singleLine = true,
             isError = error != null,
