@@ -30,9 +30,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.nto.guestmanagement.mobile.R
 import ru.nto.guestmanagement.mobile.di.AppContainer
 
 /**
@@ -42,9 +44,10 @@ import ru.nto.guestmanagement.mobile.di.AppContainer
  */
 @Composable
 fun LoginScreen(
-    container: AppContainer, sessionExpired: Boolean, onLoggedIn: () -> Unit,
-    viewModel: LoginViewModel = viewModel<LoginViewModel>(factory = LoginViewModelFactory(container))
+    container: AppContainer,
+    sessionExpired: Boolean, onLoggedIn: () -> Unit
 ) {
+    val viewModel: LoginViewModel = viewModel<LoginViewModel>(factory = LoginViewModelFactory(container))
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(sessionExpired) {
@@ -63,7 +66,7 @@ fun LoginScreen(
                 viewModel.onCodeChange(code)
             },
             label = {
-                Text("Код")
+                Text(stringResource(R.string.login_code_label))
             },
             placeholder = {
                 Text("****")
@@ -73,15 +76,20 @@ fun LoginScreen(
         if (sessionExpired && state.error.isEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Сессия завершена",
+                text = stringResource(R.string.login_session_expired),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
         if (state.error.isNotEmpty()) {
+            val error = when (state.error) {
+                "401", "404" -> R.string.login_error_unknown_code
+                R.string.login_error_network.toString() -> R.string.login_error_network
+                else -> R.string.login_error_other
+            }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = state.error,
+                text = stringResource(error),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -101,7 +109,7 @@ fun LoginScreen(
                 )
             }
             else {
-                Text("Войти",
+                Text(stringResource(R.string.login_submit),
                     maxLines = 1,
                     softWrap = false)
             }
