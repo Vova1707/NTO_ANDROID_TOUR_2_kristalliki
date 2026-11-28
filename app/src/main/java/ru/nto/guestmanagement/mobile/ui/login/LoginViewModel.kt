@@ -1,6 +1,5 @@
 package ru.nto.guestmanagement.mobile.ui.login
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.ktor.client.HttpClient
@@ -12,15 +11,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.nto.guestmanagement.mobile.Constants
+import ru.nto.guestmanagement.mobile.R
 import ru.nto.guestmanagement.mobile.data.SessionStorage
 
 class LoginViewModel(
     private val httpClient: HttpClient,
-    private val sessionStorage: SessionStorage
+    private val sessionStorage: SessionStorage,
 ) : ViewModel() {
     fun onCodeChange(code: String) {
+
         _state.update {
-            it.copy(codeInput = code)
+            it.copy(
+                codeInput = code,
+                isCodeValid = code.length == 4 && code.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9'},
+                error = ""
+            )
         }
     }
 
@@ -36,29 +41,32 @@ class LoginViewModel(
 
     fun onLogInClick(onLoggedIn: () -> Unit) {
         _state.update {
-            it.copy(isLoading = true)
+            it.copy(isLoading = true, error = "")
         }
-
         viewModelScope.launch {
-            val response = httpClient.get("${Constants.HOST}/api/${_state.value.codeInput.trim()}/auth")
-            Log.d("KTOR", response.status.toString())
+            try {
+                val response = httpClient.get("${Constants.HOST}/api/${_state.value.codeInput}/auth")
 
-            if (response.status.isSuccess()) {
-                sessionStorage.save(_state.value.codeInput)
-                onLoggedIn()
-                _state.update {
-                    it.copy(
-                        error = "",
-                        isLoading = false
-                    )
+                if (response.status.isSuccess()) {
+                    sessionStorage.save(_state.value.codeInput)
+                    onLoggedIn()
+                    _state.update {
+                        it.copy(
+                            error = "",
+                            isLoading = false,
+                        )
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            error = response.status.value.toString(),
+                            isLoading = false
+                        )
+                    }
                 }
-            }
-            else {
+            } catch (e: Exception) {
                 _state.update {
-                    it.copy(
-                        error = "Ошибка входа: ${response.status.value}",
-                        isLoading = false
-                    )
+                    it.copy(error = R.string.login_error_network.toString(), isLoading = false)
                 }
             }
         }

@@ -30,10 +30,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.nto.guestmanagement.mobile.R
 import ru.nto.guestmanagement.mobile.di.AppContainer
+import ru.nto.guestmanagement.mobile.ui.TestIds
+import ru.nto.guestmanagement.mobile.ui.common.containerViewModel
 
 /**
  * Экран входа. Реализовать: поле кода, кнопку «Войти», запрос `/api/{code}/auth`,
@@ -42,9 +46,10 @@ import ru.nto.guestmanagement.mobile.di.AppContainer
  */
 @Composable
 fun LoginScreen(
-    container: AppContainer, sessionExpired: Boolean, onLoggedIn: () -> Unit,
-    viewModel: LoginViewModel = viewModel<LoginViewModel>(factory = LoginViewModelFactory(container))
+    container: AppContainer,
+    sessionExpired: Boolean, onLoggedIn: () -> Unit
 ) {
+    val viewModel = containerViewModel { LoginViewModel(container.httpClient, container.session) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(sessionExpired) {
@@ -57,13 +62,13 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         OutlinedTextField(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(TestIds.AUTH_CODE),
             value = state.codeInput,
             onValueChange = { code ->
                 viewModel.onCodeChange(code)
             },
             label = {
-                Text("Код")
+                Text(stringResource(R.string.login_code_label))
             },
             placeholder = {
                 Text("****")
@@ -73,15 +78,22 @@ fun LoginScreen(
         if (sessionExpired && state.error.isEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Сессия завершена",
+                modifier = Modifier.testTag(TestIds.AUTH_SESSION_EXPIRED),
+                text = stringResource(R.string.login_session_expired),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
         if (state.error.isNotEmpty()) {
+            val error = when (state.error) {
+                "401" -> R.string.login_error_unknown_code
+                R.string.login_error_network.toString() -> R.string.login_error_network
+                else -> R.string.login_error_other
+            }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = state.error,
+                modifier = Modifier.testTag(TestIds.AUTH_ERROR),
+                text = stringResource(error),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -89,19 +101,20 @@ fun LoginScreen(
         Spacer(Modifier.height(16.dp))
         Button(
             modifier = Modifier.height(40.dp).width(100.dp),
+            enabled = state.isCodeValid && !state.isLoading,
             onClick = {
                 viewModel.onLogInClick(onLoggedIn)
             }
         ) {
             if (state.isLoading) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    trackColor = MaterialTheme.colorScheme.onPrimary,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    modifier = Modifier.size(20.dp).testTag(TestIds.AUTH_LOADING),
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             else {
-                Text("Войти",
+                Text(stringResource(R.string.login_submit),
+                    modifier = Modifier.testTag(TestIds.AUTH_SUBMIT),
                     maxLines = 1,
                     softWrap = false)
             }
