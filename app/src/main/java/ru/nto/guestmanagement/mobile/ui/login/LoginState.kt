@@ -4,4 +4,6 @@ data class LoginState(
     val codeInput: String = "",
     val error: String = "",
     val isLoading: Boolean = false,
+    val isCodeValid: Boolean = false,
+
 )

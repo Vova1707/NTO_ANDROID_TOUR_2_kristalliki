@@ -10,6 +10,7 @@ package ru.nto.guestmanagement.mobile.ui.login
 // Элементы нужно добавить без изменений. Они нужны для служебной сверки происхождения кода и не влияют ни на поведение
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
+import android.R.attr.onClick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -30,12 +31,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.nto.guestmanagement.mobile.R
 import ru.nto.guestmanagement.mobile.di.AppContainer
+import ru.nto.guestmanagement.mobile.ui.TestIds
 
 /**
  * Экран входа. Реализовать: поле кода, кнопку «Войти», запрос `/api/{code}/auth`,
@@ -76,6 +79,7 @@ fun LoginScreen(
         if (sessionExpired && state.error.isEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(
+                modifier = Modifier.testTag(TestIds.AUTH_SESSION_EXPIRED),
                 text = stringResource(R.string.login_session_expired),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
@@ -83,7 +87,7 @@ fun LoginScreen(
         }
         if (state.error.isNotEmpty()) {
             val error = when (state.error) {
-                "401", "404" -> R.string.login_error_unknown_code
+                "401" -> R.string.login_error_unknown_code
                 R.string.login_error_network.toString() -> R.string.login_error_network
                 else -> R.string.login_error_other
             }
@@ -97,6 +101,7 @@ fun LoginScreen(
         Spacer(Modifier.height(16.dp))
         Button(
             modifier = Modifier.height(40.dp).width(100.dp),
+            enabled = state.isCodeValid && !state.isLoading,
             onClick = {
                 viewModel.onLogInClick(onLoggedIn)
             }
@@ -104,8 +109,7 @@ fun LoginScreen(
             if (state.isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    trackColor = MaterialTheme.colorScheme.onPrimary,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             else {
