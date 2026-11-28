@@ -63,7 +63,7 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         OutlinedTextField(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(TestIds.AUTH_CODE),
             value = state.codeInput,
             onValueChange = { code ->
                 viewModel.onCodeChange(code)
@@ -93,6 +93,7 @@ fun LoginScreen(
             }
             Spacer(Modifier.height(8.dp))
             Text(
+                modifier = Modifier.testTag(TestIds.AUTH_ERROR),
                 text = stringResource(error),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
@@ -108,12 +109,13 @@ fun LoginScreen(
         ) {
             if (state.isLoading) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp).testTag(TestIds.AUTH_LOADING),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
             else {
                 Text(stringResource(R.string.login_submit),
+                    modifier = Modifier.testTag(TestIds.AUTH_SUBMIT),
                     maxLines = 1,
                     softWrap = false)
             }
