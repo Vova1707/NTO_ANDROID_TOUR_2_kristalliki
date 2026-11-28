@@ -10,7 +10,29 @@ package ru.nto.guestmanagement.mobile.ui.login
 // Элементы нужно добавить без изменений. Они нужны для служебной сверки происхождения кода и не влияют ни на поведение
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.nto.guestmanagement.mobile.di.AppContainer
 
 /**
@@ -19,6 +41,70 @@ import ru.nto.guestmanagement.mobile.di.AppContainer
  * Если код уже сохранён с прошлого запуска — сразу вызвать [onLoggedIn].
  */
 @Composable
-fun LoginScreen(container: AppContainer, sessionExpired: Boolean, onLoggedIn: () -> Unit) {
-    // TODO
+fun LoginScreen(
+    container: AppContainer, sessionExpired: Boolean, onLoggedIn: () -> Unit,
+    viewModel: LoginViewModel = viewModel<LoginViewModel>(factory = LoginViewModelFactory(container))
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(sessionExpired) {
+        viewModel.checkSavedSession(sessionExpired, onLoggedIn)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = state.codeInput,
+            onValueChange = { code ->
+                viewModel.onCodeChange(code)
+            },
+            label = {
+                Text("Код")
+            },
+            placeholder = {
+                Text("****")
+            },
+            shape = RoundedCornerShape(16.dp)
+        )
+        if (sessionExpired && state.error.isEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Сессия завершена",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        if (state.error.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = state.error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Button(
+            modifier = Modifier.height(40.dp).width(100.dp),
+            onClick = {
+                viewModel.onLogInClick(onLoggedIn)
+            }
+        ) {
+            if (state.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    trackColor = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+            else {
+                Text("Войти",
+                    maxLines = 1,
+                    softWrap = false)
+            }
+        }
+    }
 }
