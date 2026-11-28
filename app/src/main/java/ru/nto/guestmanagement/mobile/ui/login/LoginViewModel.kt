@@ -1,13 +1,9 @@
 package ru.nto.guestmanagement.mobile.ui.login
 
-import android.util.Log
-import android.util.Log.i
 import androidx.lifecycle.ViewModel
-import ru.nto.guestmanagement.mobile.R
 import androidx.lifecycle.viewModelScope
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.utils.EmptyContent.status
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.nto.guestmanagement.mobile.Constants
+import ru.nto.guestmanagement.mobile.R
 import ru.nto.guestmanagement.mobile.data.SessionStorage
 
 class LoginViewModel(

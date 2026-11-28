@@ -10,7 +10,6 @@ package ru.nto.guestmanagement.mobile.ui.login
 // Элементы нужно добавить без изменений. Они нужны для служебной сверки происхождения кода и не влияют ни на поведение
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
-import android.R.attr.onClick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -35,10 +34,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.nto.guestmanagement.mobile.R
 import ru.nto.guestmanagement.mobile.di.AppContainer
 import ru.nto.guestmanagement.mobile.ui.TestIds
+import ru.nto.guestmanagement.mobile.ui.common.containerViewModel
 
 /**
  * Экран входа. Реализовать: поле кода, кнопку «Войти», запрос `/api/{code}/auth`,
@@ -50,7 +49,7 @@ fun LoginScreen(
     container: AppContainer,
     sessionExpired: Boolean, onLoggedIn: () -> Unit
 ) {
-    val viewModel: LoginViewModel = viewModel<LoginViewModel>(factory = LoginViewModelFactory(container))
+    val viewModel = containerViewModel { LoginViewModel(container.httpClient, container.session) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(sessionExpired) {

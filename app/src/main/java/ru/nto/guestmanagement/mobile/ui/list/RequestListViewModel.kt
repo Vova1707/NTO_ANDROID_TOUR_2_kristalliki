@@ -2,7 +2,6 @@ package ru.nto.guestmanagement.mobile.ui.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +11,7 @@ import ru.nto.guestmanagement.mobile.data.ApiResult
 import ru.nto.guestmanagement.mobile.data.RequestStatus
 import ru.nto.guestmanagement.mobile.data.RequestsApi
 import ru.nto.guestmanagement.mobile.data.SessionStorage
+import ru.nto.guestmanagement.mobile.ui.refresh.RefreshGate
 
 class RequestListViewModel(
     private val requestsApi: RequestsApi,
@@ -21,10 +21,11 @@ class RequestListViewModel(
     private val _state = MutableStateFlow(RequestListState())
     val state: StateFlow<RequestListState> = _state.asStateFlow()
 
-    private var loadJob: Job? = null
+    private val refreshGate = RefreshGate()
 
     fun onFilterSelected(status: RequestStatus?, onSessionExpired: () -> Unit) {
         if (_state.value.selectedFilter == status) return
+        refreshGate.cancel()
         _state.update {
             it.copy(
                 selectedFilter = status,
@@ -37,8 +38,7 @@ class RequestListViewModel(
     }
 
     fun loadRequests(onSessionExpired: () -> Unit) {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        refreshGate.launch(viewModelScope) {
             val code = sessionStorage.current()
             if (code.isNullOrBlank()) {
                 onSessionExpired()
@@ -83,7 +83,7 @@ class RequestListViewModel(
     }
 
     fun onLogoutClick(onLogout: () -> Unit) {
-        loadJob?.cancel()
+        refreshGate.cancel()
         viewModelScope.launch {
             sessionStorage.clear()
             onLogout()

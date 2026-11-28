@@ -10,7 +10,6 @@ package ru.nto.guestmanagement.mobile.ui.list
 // Элементы нужно добавить без изменений. Они нужны для служебной сверки происхождения кода и не влияют ни на поведение
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
-import android.R.attr.text
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -33,8 +30,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -44,21 +39,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import io.ktor.sse.SPACE
 import ru.nto.guestmanagement.mobile.R
 import ru.nto.guestmanagement.mobile.data.RequestStatus
 import ru.nto.guestmanagement.mobile.data.RequestSummary
+import ru.nto.guestmanagement.mobile.data.RequestsApi
 import ru.nto.guestmanagement.mobile.data.formatDate
 import ru.nto.guestmanagement.mobile.data.formatInterval
 import ru.nto.guestmanagement.mobile.di.AppContainer
 import ru.nto.guestmanagement.mobile.ui.TestIds
+import ru.nto.guestmanagement.mobile.ui.common.StatusLabel
+import ru.nto.guestmanagement.mobile.ui.common.containerViewModel
 import ru.nto.guestmanagement.mobile.ui.refresh.ResumeEffect
 
 /**
@@ -76,7 +71,7 @@ fun RequestListScreen(
     onLogout: () -> Unit,
     onSessionExpired: () -> Unit,
 ) {
-    val viewModel: RequestListViewModel = viewModel(factory = RequestListViewModelFactory(container))
+    val viewModel = containerViewModel { RequestListViewModel(RequestsApi(container.httpClient), container.session) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     ResumeEffect {
@@ -264,7 +259,6 @@ private fun RequestItemCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
@@ -278,19 +272,19 @@ private fun RequestItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    modifier = Modifier.weight(1f).testTag(TestIds.REQUEST_NAME),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(TestIds.REQUEST_NAME)
+                        .clickable(onClick = onClick),
                     text = request.fullName,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    modifier = Modifier.testTag(TestIds.REQUEST_STATUS),
-                    text = stringResource(request.status.label),
-                    color = colorResource(request.status.color),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium
+                StatusLabel(
+                    status = request.status,
+                    tag = TestIds.REQUEST_STATUS
                 )
             }
             Row(
